@@ -755,6 +755,59 @@
       color: var(--primary);
     }
 
+
+    .account-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 2px solid var(--primary-soft);
+    }
+
+    .account-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .profile-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .profile-preview-avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 2px solid var(--border);
+    }
+
+    .profile-preview-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
     .auth-overlay {
       position: fixed;
       inset: 0;
@@ -863,18 +916,19 @@
   <div class="container">
     <!-- HEADER -->
     <header>
-      <div class="eyebrow">Option 2 Upgrade • Google Scanner Feed Ready</div>
-      <h1>Opportunity Scanner &amp; Tracker</h1>
-      <p>Automatically reads daily Google Search scan results from <code>adverts.json</code> when hosted, flags Online vs. Physical submissions, tracks validity, and remembers what you've checked.</p>
+      <h1>OppTracker</h1>
+      <p>Water Resources Engineering • Internships &amp; Graduate Trainee Adverts</p>
     </header>
 
     <!-- CLOUD ACCOUNT BAR (NEW IN OPTION B) -->
     <div class="account-bar" aria-label="Account and cloud sync">
       <div class="account-info">
-        <span id="accountLabel"><strong>Guest (Local only)</strong></span>
+        <span id="accountAvatar" class="account-avatar">?</span>
+        <span id="accountLabel"><strong>Guest</strong></span>
         <span id="syncPill" class="sync-pill">Local Mode</span>
       </div>
       <div class="feed-actions">
+        <button id="editProfileBtn" class="btn-secondary" type="button" style="display:none;">Profile</button>
         <button id="openAuthBtn" class="btn-secondary" type="button">Sign In / Sync</button>
         <button id="signOutBtn" class="btn-secondary hidden" type="button" style="display:none;">Sign Out</button>
       </div>
@@ -1057,6 +1111,32 @@
       <div class="auth-divider">or</div>
       <button id="googleSignInBtn" class="google-btn" type="button">Continue with Google</button>
       <button id="closeAuthBtn" class="btn-secondary" type="button" style="justify-content:center;">Continue Locally for Now</button>
+    </div>
+  </div>
+
+  <!-- Edit Profile Modal (Username & Avatar) -->
+  <div id="profileOverlay" class="auth-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+    <div class="auth-modal">
+      <h2 id="profileTitle">Your Profile</h2>
+      <p>Choose a short username and profile photo shown in your app.</p>
+      <div class="profile-preview-row">
+        <span id="profilePreviewAvatar" class="profile-preview-avatar">?</span>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label class="btn-secondary" for="profilePhotoInput" style="cursor:pointer;">Upload Photo</label>
+          <input id="profilePhotoInput" class="hidden-file-input" type="file" accept="image/*" />
+          <button id="removePhotoBtn" class="btn-secondary" type="button">Remove Photo</button>
+        </div>
+      </div>
+      <form id="profileForm" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="field">
+          <label for="profileUsernameInput">Username</label>
+          <input id="profileUsernameInput" type="text" placeholder="e.g. Alex" maxlength="32" required />
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button id="closeProfileBtn" class="btn-secondary" type="button">Cancel</button>
+          <button class="btn-primary" type="submit">Save Profile</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1822,14 +1902,14 @@
   <!-- Firebase Cloud Auth & Firestore Sync (Option B) -->
   <script type="module">
     // STEP 4 OF FIREBASE_SETUP.md: Paste your real firebaseConfig values below!
-    const FIREBASE_CONFIG = {apiKey: "AIzaSyDYAVkhwQGdiyJLCGxlV_0VLAzEJq0Sdxc",
-  authDomain: "opptracker-c612f.firebaseapp.com",
-  projectId: "opptracker-c612f",
-  storageBucket: "opptracker-c612f.firebasestorage.app",
-  messagingSenderId: "729486384107",
-  appId: "1:729486384107:web:34b1e66c1c810f3406d7ae",
-  measurementId: "G-L3S5KKLGP8"
-    }
+    const FIREBASE_CONFIG = {
+      apiKey: "PASTE_YOUR_API_KEY_HERE",
+      authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
+      projectId: "PASTE_YOUR_PROJECT_ID",
+      storageBucket: "PASTE_YOUR_PROJECT.appspot.com",
+      messagingSenderId: "PASTE_YOUR_SENDER_ID",
+      appId: "PASTE_YOUR_APP_ID"
+    };
 
     const isConfigured =
       FIREBASE_CONFIG.apiKey &&
@@ -1846,12 +1926,154 @@
     const googleSignInBtn = document.getElementById("googleSignInBtn");
     const authError = document.getElementById("authError");
     const authSetupNote = document.getElementById("authSetupNote");
+    const accountAvatar = document.getElementById("accountAvatar");
     const accountLabel = document.getElementById("accountLabel");
+    const editProfileBtn = document.getElementById("editProfileBtn");
     const syncPill = document.getElementById("syncPill");
+    const profileOverlay = document.getElementById("profileOverlay");
+    const profilePreviewAvatar = document.getElementById("profilePreviewAvatar");
+    const profilePhotoInput = document.getElementById("profilePhotoInput");
+    const removePhotoBtn = document.getElementById("removePhotoBtn");
+    const profileForm = document.getElementById("profileForm");
+    const profileUsernameInput = document.getElementById("profileUsernameInput");
+    const closeProfileBtn = document.getElementById("closeProfileBtn");
 
     let authMode = "signin";
     let currentUser = null;
     let cloudSaveTimer = null;
+    let userProfile = { username: "", photoDataUrl: "" };
+    let draftPhotoDataUrl = "";
+    let saveProfileToCloud = null;
+
+    function getShortFallbackName(user) {
+      if (!user) return "Guest";
+      if (user.displayName) return user.displayName;
+      if (user.email && user.email.includes("@")) return user.email.split("@")[0];
+      return "Member";
+    }
+
+    function renderAvatarInto(el, photoUrl, name) {
+      el.innerHTML = "";
+      if (photoUrl) {
+        const img = document.createElement("img");
+        img.src = photoUrl;
+        img.alt = name || "Profile";
+        el.appendChild(img);
+      } else {
+        const initial = String(name || "?").trim().charAt(0).toUpperCase() || "?";
+        el.textContent = initial;
+      }
+    }
+
+    function updateAccountUi() {
+      if (currentUser) {
+        const name = userProfile.username || getShortFallbackName(currentUser);
+        const photo = userProfile.photoDataUrl || currentUser.photoURL || "";
+        accountLabel.innerHTML = "";
+        const strong = document.createElement("strong");
+        strong.textContent = name;
+        accountLabel.appendChild(strong);
+        renderAvatarInto(accountAvatar, photo, name);
+        editProfileBtn.style.display = "inline-flex";
+        openAuthBtn.style.display = "none";
+        signOutBtn.style.display = "inline-flex";
+      } else {
+        accountLabel.innerHTML = "<strong>Guest</strong>";
+        renderAvatarInto(accountAvatar, "", "?");
+        editProfileBtn.style.display = "none";
+        openAuthBtn.style.display = "inline-flex";
+        signOutBtn.style.display = "none";
+      }
+    }
+
+    function loadLocalProfile() {
+      try {
+        const raw = localStorage.getItem("opptracker_profile_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            userProfile = {
+              username: String(parsed.username || ""),
+              photoDataUrl: String(parsed.photoDataUrl || "")
+            };
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveLocalProfile() {
+      try {
+        localStorage.setItem("opptracker_profile_v1", JSON.stringify(userProfile));
+      } catch (e) {}
+    }
+
+    function resizeImageToDataUrl(file, maxSize) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("read failed"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("invalid image"));
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = maxSize;
+            canvas.height = maxSize;
+            const ctx = canvas.getContext("2d");
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, maxSize, maxSize);
+            resolve(canvas.toDataURL("image/jpeg", 0.78));
+          };
+          img.src = String(reader.result || "");
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    loadLocalProfile();
+
+    editProfileBtn.addEventListener("click", () => {
+      const currentName = userProfile.username || getShortFallbackName(currentUser);
+      draftPhotoDataUrl = userProfile.photoDataUrl || (currentUser && currentUser.photoURL) || "";
+      profileUsernameInput.value = currentName;
+      renderAvatarInto(profilePreviewAvatar, draftPhotoDataUrl, currentName);
+      profileOverlay.classList.remove("hidden");
+    });
+
+    closeProfileBtn.addEventListener("click", () => {
+      profileOverlay.classList.add("hidden");
+    });
+
+    profilePhotoInput.addEventListener("change", async event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        draftPhotoDataUrl = await resizeImageToDataUrl(file, 160);
+        renderAvatarInto(profilePreviewAvatar, draftPhotoDataUrl, profileUsernameInput.value || "?");
+      } catch (e) {
+        window.__showToast("Could not load that image. Try another photo.");
+      }
+    });
+
+    removePhotoBtn.addEventListener("click", () => {
+      draftPhotoDataUrl = "";
+      renderAvatarInto(profilePreviewAvatar, "", profileUsernameInput.value || "?");
+    });
+
+    profileForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const username = profileUsernameInput.value.trim();
+      if (!username) return;
+      userProfile = { username, photoDataUrl: draftPhotoDataUrl };
+      saveLocalProfile();
+      updateAccountUi();
+      profileOverlay.classList.add("hidden");
+      if (typeof saveProfileToCloud === "function") {
+        await saveProfileToCloud(userProfile);
+      }
+      window.__showToast("Profile updated!");
+    });
 
     function setAuthError(msg) {
       if (!msg) {
@@ -1921,6 +2143,21 @@
           return dbMod.doc(db, "users", uid, "data", "tracker");
         }
 
+        function profileDocRef(uid) {
+          return dbMod.doc(db, "users", uid, "data", "profile");
+        }
+
+        saveProfileToCloud = async (profile) => {
+          if (!currentUser) return;
+          try {
+            await dbMod.setDoc(profileDocRef(currentUser.uid), {
+              username: profile.username,
+              photoDataUrl: profile.photoDataUrl,
+              updatedAt: new Date().toISOString()
+            });
+          } catch (err) {}
+        };
+
         window.__cloudSave = (items) => {
           if (!currentUser) return;
           setSyncState("Syncing...", "syncing");
@@ -1941,23 +2178,29 @@
         authMod.onAuthStateChanged(auth, async user => {
           currentUser = user;
           if (user) {
-            const display = user.displayName || user.email || "Account";
-            accountLabel.innerHTML = "";
-            const strong = document.createElement("strong");
-            strong.textContent = display;
-            accountLabel.appendChild(strong);
-            openAuthBtn.style.display = "none";
-            signOutBtn.style.display = "inline-flex";
+            updateAccountUi();
             setSyncState("Loading cloud...", "syncing");
             authOverlay.classList.add("hidden");
 
             try {
-              const snap = await dbMod.getDoc(trackerDocRef(user.uid));
+              const [snap, profSnap] = await Promise.all([
+                dbMod.getDoc(trackerDocRef(user.uid)),
+                dbMod.getDoc(profileDocRef(user.uid))
+              ]);
+              if (profSnap.exists()) {
+                const pd = profSnap.data();
+                userProfile = {
+                  username: String(pd.username || ""),
+                  photoDataUrl: String(pd.photoDataUrl || "")
+                };
+                saveLocalProfile();
+              }
+              updateAccountUi();
+
               if (snap.exists() && Array.isArray(snap.data().opportunities)) {
                 window.__setOpportunitiesFromCloud(snap.data().opportunities);
                 setSyncState("Cloud Synced", "synced");
               } else {
-                // First login: seed cloud with current list
                 const current = window.__getOpportunities();
                 await dbMod.setDoc(trackerDocRef(user.uid), {
                   opportunities: current,
@@ -1969,10 +2212,9 @@
               setSyncState("Sync Error", "");
             }
           } else {
-            accountLabel.innerHTML = "<strong>Guest (Local only)</strong>";
-            openAuthBtn.style.display = "inline-flex";
-            signOutBtn.style.display = "none";
+            updateAccountUi();
             setSyncState("Local Mode", "");
+            authOverlay.classList.remove("hidden");
           }
         });
 
