@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f628c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="OppTracker" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <title>Water Resources Opportunity Scanner &amp; Tracker (v6)</title>
   <style>
     /* 1. Theme colors and clean base styling */
@@ -701,6 +708,155 @@
         width: 100%;
       }
     }
+
+    /* 10. Cloud Login & Account Bar (Option B — Firebase) */
+    .account-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+
+    .account-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+    }
+
+    .account-info strong {
+      color: var(--text);
+    }
+
+    .sync-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f2f4f7;
+      color: #475467;
+    }
+
+    .sync-pill.synced {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .sync-pill.syncing {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .auth-overlay.hidden {
+      display: none;
+    }
+
+    .auth-modal {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 22px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .auth-modal h2 {
+      font-size: 20px;
+      color: var(--text);
+    }
+
+    .auth-modal p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #f2f4f7;
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .auth-tab {
+      border: none;
+      background: transparent;
+      padding: 7px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      background: #ffffff;
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .auth-error {
+      font-size: 12.5px;
+      color: var(--urgent-text);
+      background: var(--urgent-bg);
+      border: 1px solid var(--urgent-border);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    .auth-error.hidden {
+      display: none;
+    }
+
+    .google-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .google-btn:hover {
+      background: #f8fafc;
+    }
+
+    .auth-divider {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
   </style>
 </head>
 <body>
@@ -711,6 +867,18 @@
       <h1>Opportunity Scanner &amp; Tracker</h1>
       <p>Automatically reads daily Google Search scan results from <code>adverts.json</code> when hosted, flags Online vs. Physical submissions, tracks validity, and remembers what you've checked.</p>
     </header>
+
+    <!-- CLOUD ACCOUNT BAR (NEW IN OPTION B) -->
+    <div class="account-bar" aria-label="Account and cloud sync">
+      <div class="account-info">
+        <span id="accountLabel"><strong>Guest (Local only)</strong></span>
+        <span id="syncPill" class="sync-pill">Local Mode</span>
+      </div>
+      <div class="feed-actions">
+        <button id="openAuthBtn" class="btn-secondary" type="button">Sign In / Sync</button>
+        <button id="signOutBtn" class="btn-secondary hidden" type="button" style="display:none;">Sign Out</button>
+      </div>
+    </div>
 
     <!-- DEADLINE REMINDER BANNER -->
     <div id="reminderBanner" class="reminder-banner" role="status" aria-live="polite"></div>
@@ -860,6 +1028,38 @@
     </footer>
   </div>
 
+  <!-- Cloud Login / Sign Up Modal (Firebase) -->
+  <div id="authOverlay" class="auth-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-modal">
+      <h2 id="authTitle">Sign In to Sync Across Devices</h2>
+      <p id="authSubtitle">Save your checked adverts, notes, checklists, and applied status to your private cloud account.</p>
+
+      <div id="authSetupNote" class="auth-error hidden"></div>
+      <div id="authError" class="auth-error hidden"></div>
+
+      <div class="auth-tabs">
+        <button id="tabSignIn" class="auth-tab active" type="button">Sign In</button>
+        <button id="tabSignUp" class="auth-tab" type="button">Create Account</button>
+      </div>
+
+      <form id="authForm" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="field">
+          <label for="authEmail">Email Address</label>
+          <input id="authEmail" type="email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" placeholder="At least 6 characters" minlength="6" required />
+        </div>
+        <button id="authSubmitBtn" class="btn-primary" type="submit">Sign In</button>
+      </form>
+
+      <div class="auth-divider">or</div>
+      <button id="googleSignInBtn" class="google-btn" type="button">Continue with Google</button>
+      <button id="closeAuthBtn" class="btn-secondary" type="button" style="justify-content:center;">Continue Locally for Now</button>
+    </div>
+  </div>
+
   <!-- Toast message for quick feedback -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -990,6 +1190,7 @@
     function saveOpportunities() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(opportunities));
+        if (typeof window.__cloudSave === "function") window.__cloudSave(opportunities);
       } catch (err) {
         // Ignore storage errors inside restricted previews
       }
@@ -1594,8 +1795,229 @@
     });
 
     // Initial render, then check for hosted adverts.json from scanner.py
+
+    // Expose safe hooks for Firebase Cloud Sync module below
+    window.__getOpportunities = () => opportunities;
+    window.__setOpportunitiesFromCloud = (items) => {
+      if (Array.isArray(items)) {
+        opportunities = items.map(normalizeItem);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(opportunities)); } catch (e) {}
+        renderApp();
+      }
+    };
+    window.__showToast = showToast;
+
     renderApp();
     loadScannerFeed(false);
+
+    // Register service worker when hosted over HTTPS (for real app install & offline support)
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
   </script>
+
+  <!-- Firebase Cloud Auth & Firestore Sync (Option B) -->
+  <script type="module">
+    // STEP 4 OF FIREBASE_SETUP.md: Paste your real firebaseConfig values below!
+    const FIREBASE_CONFIG = {
+      apiKey: "PASTE_YOUR_API_KEY_HERE",
+      authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
+      projectId: "PASTE_YOUR_PROJECT_ID",
+      storageBucket: "PASTE_YOUR_PROJECT.appspot.com",
+      messagingSenderId: "PASTE_YOUR_SENDER_ID",
+      appId: "PASTE_YOUR_APP_ID"
+    };
+
+    const isConfigured =
+      FIREBASE_CONFIG.apiKey &&
+      !FIREBASE_CONFIG.apiKey.startsWith("PASTE_YOUR_");
+
+    const authOverlay = document.getElementById("authOverlay");
+    const openAuthBtn = document.getElementById("openAuthBtn");
+    const signOutBtn = document.getElementById("signOutBtn");
+    const closeAuthBtn = document.getElementById("closeAuthBtn");
+    const tabSignIn = document.getElementById("tabSignIn");
+    const tabSignUp = document.getElementById("tabSignUp");
+    const authForm = document.getElementById("authForm");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+    const googleSignInBtn = document.getElementById("googleSignInBtn");
+    const authError = document.getElementById("authError");
+    const authSetupNote = document.getElementById("authSetupNote");
+    const accountLabel = document.getElementById("accountLabel");
+    const syncPill = document.getElementById("syncPill");
+
+    let authMode = "signin";
+    let currentUser = null;
+    let cloudSaveTimer = null;
+
+    function setAuthError(msg) {
+      if (!msg) {
+        authError.classList.add("hidden");
+        authError.textContent = "";
+      } else {
+        authError.textContent = msg;
+        authError.classList.remove("hidden");
+      }
+    }
+
+    function setSyncState(text, cls) {
+      syncPill.textContent = text;
+      syncPill.className = "sync-pill" + (cls ? " " + cls : "");
+    }
+
+    tabSignIn.addEventListener("click", () => {
+      authMode = "signin";
+      tabSignIn.classList.add("active");
+      tabSignUp.classList.remove("active");
+      authSubmitBtn.textContent = "Sign In";
+      setAuthError("");
+    });
+
+    tabSignUp.addEventListener("click", () => {
+      authMode = "signup";
+      tabSignUp.classList.add("active");
+      tabSignIn.classList.remove("active");
+      authSubmitBtn.textContent = "Create Account";
+      setAuthError("");
+    });
+
+    openAuthBtn.addEventListener("click", () => {
+      setAuthError("");
+      authOverlay.classList.remove("hidden");
+    });
+
+    closeAuthBtn.addEventListener("click", () => {
+      authOverlay.classList.add("hidden");
+    });
+
+    if (!isConfigured) {
+      authSetupNote.textContent =
+        "Cloud Sync isn't connected yet. Follow FIREBASE_SETUP.md and paste your firebaseConfig into index.html to enable real accounts across devices.";
+      authSetupNote.classList.remove("hidden");
+      authForm.addEventListener("submit", e => {
+        e.preventDefault();
+        setAuthError("Paste your Firebase config in index.html first (see FIREBASE_SETUP.md).");
+      });
+      googleSignInBtn.addEventListener("click", () => {
+        setAuthError("Paste your Firebase config in index.html first (see FIREBASE_SETUP.md).");
+      });
+    } else {
+      try {
+        const [{ initializeApp }, authMod, dbMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js")
+        ]);
+
+        const app = initializeApp(FIREBASE_CONFIG);
+        const auth = authMod.getAuth(app);
+        const db = dbMod.getFirestore(app);
+        const googleProvider = new authMod.GoogleAuthProvider();
+
+        function trackerDocRef(uid) {
+          return dbMod.doc(db, "users", uid, "data", "tracker");
+        }
+
+        window.__cloudSave = (items) => {
+          if (!currentUser) return;
+          setSyncState("Syncing...", "syncing");
+          if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+          cloudSaveTimer = setTimeout(async () => {
+            try {
+              await dbMod.setDoc(trackerDocRef(currentUser.uid), {
+                opportunities: items,
+                updatedAt: new Date().toISOString()
+              });
+              setSyncState("Cloud Synced", "synced");
+            } catch (err) {
+              setSyncState("Sync Error", "");
+            }
+          }, 400);
+        };
+
+        authMod.onAuthStateChanged(auth, async user => {
+          currentUser = user;
+          if (user) {
+            const display = user.displayName || user.email || "Account";
+            accountLabel.innerHTML = "";
+            const strong = document.createElement("strong");
+            strong.textContent = display;
+            accountLabel.appendChild(strong);
+            openAuthBtn.style.display = "none";
+            signOutBtn.style.display = "inline-flex";
+            setSyncState("Loading cloud...", "syncing");
+            authOverlay.classList.add("hidden");
+
+            try {
+              const snap = await dbMod.getDoc(trackerDocRef(user.uid));
+              if (snap.exists() && Array.isArray(snap.data().opportunities)) {
+                window.__setOpportunitiesFromCloud(snap.data().opportunities);
+                setSyncState("Cloud Synced", "synced");
+              } else {
+                // First login: seed cloud with current list
+                const current = window.__getOpportunities();
+                await dbMod.setDoc(trackerDocRef(user.uid), {
+                  opportunities: current,
+                  updatedAt: new Date().toISOString()
+                });
+                setSyncState("Cloud Synced", "synced");
+              }
+            } catch (err) {
+              setSyncState("Sync Error", "");
+            }
+          } else {
+            accountLabel.innerHTML = "<strong>Guest (Local only)</strong>";
+            openAuthBtn.style.display = "inline-flex";
+            signOutBtn.style.display = "none";
+            setSyncState("Local Mode", "");
+          }
+        });
+
+        authForm.addEventListener("submit", async e => {
+          e.preventDefault();
+          setAuthError("");
+          const email = document.getElementById("authEmail").value.trim();
+          const password = document.getElementById("authPassword").value;
+          authSubmitBtn.disabled = true;
+          try {
+            if (authMode === "signup") {
+              await authMod.createUserWithEmailAndPassword(auth, email, password);
+              window.__showToast("Account created and signed in!");
+            } else {
+              await authMod.signInWithEmailAndPassword(auth, email, password);
+              window.__showToast("Signed in!");
+            }
+            authForm.reset();
+          } catch (err) {
+            setAuthError(err.message || "Could not sign in. Check your email and password.");
+          } finally {
+            authSubmitBtn.disabled = false;
+          }
+        });
+
+        googleSignInBtn.addEventListener("click", async () => {
+          setAuthError("");
+          try {
+            await authMod.signInWithPopup(auth, googleProvider);
+            window.__showToast("Signed in with Google!");
+          } catch (err) {
+            setAuthError(err.message || "Google sign-in failed. Make sure your domain is authorized in Firebase.");
+          }
+        });
+
+        signOutBtn.addEventListener("click", async () => {
+          await authMod.signOut(auth);
+          window.__showToast("Signed out.");
+        });
+      } catch (err) {
+        authSetupNote.textContent = "Could not load Firebase right now. You can continue using Local Mode.";
+        authSetupNote.classList.remove("hidden");
+      }
+    }
+  </script>
+
 </body>
 </html>
