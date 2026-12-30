@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Water Resources Opportunity Scanner &amp; Tracker (v6)</title>
+  <style>
+    /* 1. Theme colors and clean base styling */
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #162336;
+      --muted: #58697f;
+      --border: #dde5ef;
+      --primary: #0f628c;
+      --primary-hover: #0b4e70;
+      --primary-soft: #e6f2f8;
+      --urgent-bg: #fef2f2;
+      --urgent-text: #b42318;
+      --urgent-border: #fecaca;
+      --ok-bg: #ecfdf3;
+      --ok-text: #067647;
+      --ok-border: #abefc6;
+      --warn-bg: #fffaeb;
+      --warn-text: #b54708;
+      --applied-bg: #eef2ff;
+      --applied-text: #3538cd;
+      --physical-bg: #fdf2fa;
+      --physical-text: #c11574;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 16px 48px;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* 2. Header section */
+    header {
+      background: linear-gradient(135deg, #0f628c, #1682a8);
+      color: #ffffff;
+      padding: 22px 24px;
+      border-radius: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 6px 20px rgba(15, 98, 140, 0.16);
+    }
+
+    header .eyebrow {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.9;
+      margin-bottom: 6px;
+    }
+
+    header h1 {
+      font-size: 24px;
+      line-height: 1.25;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 14px;
+      opacity: 0.94;
+    }
+
+    /* 3. Reminder & feed status banners */
+    .reminder-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--urgent-bg);
+      border: 1px solid var(--urgent-border);
+      color: var(--urgent-text);
+      padding: 13px 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+
+    .reminder-banner.all-clear {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .feed-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .feed-bar strong {
+      color: var(--text);
+    }
+
+    .feed-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* 4. Summary stats row */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 12px;
+      text-align: center;
+    }
+
+    .stat-number {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .stat-number.urgent {
+      color: var(--urgent-text);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* 5. Add / Edit Opportunity form */
+    .add-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(22, 35, 54, 0.04);
+    }
+
+    .add-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .add-panel-header h2 {
+      font-size: 16px;
+      color: var(--text);
+    }
+
+    .toggle-form-btn {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toggle-form-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .add-form {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid #eef2f6;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .add-form.hidden {
+      display: none;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      font: inherit;
+      font-size: 14px;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      background: #ffffff;
+    }
+
+    .field textarea {
+      min-height: 68px;
+      resize: vertical;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: 2px solid var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .form-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    /* 6. Search bar & filter buttons */
+    .search-row {
+      margin-bottom: 12px;
+    }
+
+    .search-input {
+      width: 100%;
+      font: inherit;
+      font-size: 14px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .search-input:focus {
+      outline: 2px solid var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    /* 7. Opportunity cards */
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(22, 35, 54, 0.04);
+    }
+
+    .card.urgent {
+      border-left: 4px solid #d92d20;
+    }
+
+    .card.checked-card {
+      opacity: 0.94;
+    }
+
+    .card-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card-org {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .card-notes {
+      font-size: 13px;
+      color: #344054;
+      background: #f8fafc;
+      border: 1px solid #eef2f6;
+      border-radius: 8px;
+      padding: 8px 11px;
+    }
+
+    .checklist-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      padding-top: 4px;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-label input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .check-label.done {
+      color: var(--ok-text);
+      text-decoration: line-through;
+    }
+
+    .check-progress {
+      margin-left: auto;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .badge-type {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .badge-online {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .badge-physical {
+      background: var(--physical-bg);
+      color: var(--physical-text);
+    }
+
+    .badge-email {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .badge-sample {
+      background: #f2f4f7;
+      color: #475467;
+    }
+
+    .badge-countdown {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .badge-countdown.soon {
+      background: var(--urgent-bg);
+      color: var(--urgent-text);
+    }
+
+    .badge-countdown.closed {
+      background: #f2f4f7;
+      color: #667085;
+    }
+
+    .badge-countdown.unknown {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #eef2f6;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .card-meta strong {
+      color: var(--text);
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .advert-link {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #ffffff;
+      text-decoration: none;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--primary);
+    }
+
+    .advert-link:hover {
+      background: var(--primary-hover);
+    }
+
+    .checked-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #344054;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .checked-btn.is-checked {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .remind-btn {
+      border: 1px solid #b8d8e8;
+      background: #f4faff;
+      color: var(--primary);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .edit-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #344054;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .status-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .status-btn.applied {
+      background: var(--applied-bg);
+      border-color: #c7d7fe;
+      color: var(--applied-text);
+    }
+
+    .delete-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #98a2b3;
+      padding: 6px 9px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .delete-btn:hover {
+      background: var(--urgent-bg);
+      color: var(--urgent-text);
+    }
+
+    /* 8. Backup & Restore bar */
+    .backup-bar {
+      margin-top: 22px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .backup-info {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .backup-info strong {
+      color: var(--text);
+    }
+
+    .backup-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hidden-file-input {
+      display: none;
+    }
+
+    /* 9. Toast feedback */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #162336;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(22, 35, 54, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    footer {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .add-form {
+        grid-template-columns: 1fr;
+      }
+
+      header h1 {
+        font-size: 20px;
+      }
+
+      .card-meta {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .check-progress {
+        margin-left: 0;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div class="eyebrow">Option 2 Upgrade • Google Scanner Feed Ready</div>
+      <h1>Opportunity Scanner &amp; Tracker</h1>
+      <p>Automatically reads daily Google Search scan results from <code>adverts.json</code> when hosted, flags Online vs. Physical submissions, tracks validity, and remembers what you've checked.</p>
+    </header>
+
+    <!-- DEADLINE REMINDER BANNER -->
+    <div id="reminderBanner" class="reminder-banner" role="status" aria-live="polite"></div>
+
+    <!-- AUTO-SCAN FEED STATUS BAR -->
+    <div class="feed-bar">
+      <div>
+        <strong>Scanner Feed:</strong> <span id="feedStatus">Checking for adverts.json...</span>
+      </div>
+      <div class="feed-actions">
+        <a
+          class="btn-secondary"
+          href="https://www.google.com/search?q=%22Water+Resources+Engineering%22+OR+hydrology+internship+OR+%22graduate+trainee%22+Uganda"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Search Google Now ↗
+        </a>
+        <button id="refreshFeedBtn" class="btn-secondary" type="button">Reload Feed</button>
+      </div>
+    </div>
+
+    <!-- SUMMARY NUMBERS -->
+    <section class="stats" aria-label="Summary">
+      <div class="stat-card">
+        <div id="statTotal" class="stat-number">0</div>
+        <div class="stat-label">Tracked Adverts</div>
+      </div>
+      <div class="stat-card">
+        <div id="statUnchecked" class="stat-number">0</div>
+        <div class="stat-label">New / Unchecked</div>
+      </div>
+      <div class="stat-card">
+        <div id="statClosingSoon" class="stat-number urgent">0</div>
+        <div class="stat-label">Closing ≤ 7 Days</div>
+      </div>
+      <div class="stat-card">
+        <div id="statApplied" class="stat-number">0</div>
+        <div class="stat-label">Marked Applied</div>
+      </div>
+    </section>
+
+    <!-- ADD / EDIT OPPORTUNITY FORM -->
+    <section class="add-panel" aria-label="Add or edit opportunity">
+      <div class="add-panel-header">
+        <h2 id="formHeading">Add or Edit an Advert</h2>
+        <button id="toggleFormBtn" class="toggle-form-btn" type="button">+ New Opportunity</button>
+      </div>
+
+      <form id="addForm" class="add-form hidden">
+        <div class="field">
+          <label for="inputTitle">Advert Title *</label>
+          <input id="inputTitle" type="text" placeholder="e.g. Water Engineering Intern" required />
+        </div>
+
+        <div class="field">
+          <label for="inputOrg">Organization *</label>
+          <input id="inputOrg" type="text" placeholder="e.g. NWSC or Ministry of Water" required />
+        </div>
+
+        <div class="field">
+          <label for="inputType">Program Type *</label>
+          <select id="inputType">
+            <option value="Internship">Internship</option>
+            <option value="Graduate Trainee">Graduate Trainee</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="inputMode">Application Method *</label>
+          <select id="inputMode">
+            <option value="Online">Online (Direct Link)</option>
+            <option value="Physical">Physical / Hard Copy</option>
+            <option value="Email">Email Application</option>
+            <option value="Check Advert">Check Advert</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="inputFocus">Focus Area</label>
+          <input id="inputFocus" type="text" placeholder="e.g. Hydrology, WASH, Irrigation" />
+        </div>
+
+        <div class="field">
+          <label for="inputDeadline">Deadline Date (leave blank if unknown)</label>
+          <input id="inputDeadline" type="date" />
+        </div>
+
+        <div class="field full">
+          <label for="inputLink">Direct Application Link (optional)</label>
+          <input id="inputLink" type="url" placeholder="https://..." />
+        </div>
+
+        <div class="field full">
+          <label for="inputNotes">Notes / Snippet (optional)</label>
+          <textarea id="inputNotes" placeholder="Submission address, email instructions, or key requirements..."></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button id="cancelFormBtn" class="btn-secondary" type="button">Cancel</button>
+          <button id="submitFormBtn" class="btn-primary" type="submit">Save Advert</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- SEARCH BAR -->
+    <div class="search-row">
+      <input
+        id="searchInput"
+        class="search-input"
+        type="search"
+        placeholder="Search by title, organization, focus area, or notes..."
+        aria-label="Search opportunities"
+      />
+    </div>
+
+    <!-- FILTER CONTROLS -->
+    <div class="controls">
+      <div class="filter-group" role="group" aria-label="Filter opportunities">
+        <button class="filter-btn active" data-filter="all" type="button">All</button>
+        <button class="filter-btn" data-filter="unchecked" type="button">New / Unchecked</button>
+        <button class="filter-btn" data-filter="Internship" type="button">Internships</button>
+        <button class="filter-btn" data-filter="Graduate Trainee" type="button">Graduate Trainee</button>
+        <button class="filter-btn" data-filter="physical" type="button">Physical Drop</button>
+        <button class="filter-btn" data-filter="closing" type="button">Closing Soon</button>
+        <button class="filter-btn" data-filter="unapplied" type="button">Unapplied</button>
+      </div>
+    </div>
+
+    <!-- LIST OF OPPORTUNITY CARDS -->
+    <main id="opportunityList" class="list" aria-live="polite"></main>
+
+    <!-- BACKUP & RESTORE BAR -->
+    <section class="backup-bar" aria-label="Backup and restore data">
+      <div class="backup-info">
+        <strong>Backup / Load Scanner File:</strong> Export your tracked list or import an <code>adverts.json</code> file generated by <code>scanner.py</code>.
+      </div>
+      <div class="backup-actions">
+        <button id="exportBtn" class="btn-secondary" type="button">Export Backup (.json)</button>
+        <button id="importBtn" class="btn-secondary" type="button">Import Backup (.json)</button>
+        <input id="importFileInput" class="hidden-file-input" type="file" accept=".json,application/json" />
+      </div>
+    </section>
+
+    <footer>
+      Preview mode shows sample entries until connected to your hosted <code>adverts.json</code> from <code>scanner.py</code>. Clicking "Open Advert ↗" automatically marks that advert as Checked.
+    </footer>
+  </div>
+
+  <!-- Toast message for quick feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ---------------------------------------------------------
+    // PART 1: STORAGE — Local edits + checked/applied flags
+    // ---------------------------------------------------------
+    const STORAGE_KEY = "water_eng_opportunities_v6";
+
+    function daysFromToday(offsetDays) {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().split("T")[0];
+    }
+
+    function emptyChecklist() {
+      return { cv: false, coverLetter: false, docs: false };
+    }
+
+    const defaultSamples = [
+      {
+        id: 1,
+        title: "Hydrology & Water Supply Intern",
+        organization: "Example National Water Utility",
+        type: "Internship",
+        applicationMode: "Online",
+        focus: "Water Supply & Modeling",
+        deadline: daysFromToday(3),
+        link: "",
+        notes: "Sample online listing — once connected to scanner.py, real Google Search results replace these.",
+        checklist: { cv: true, coverLetter: false, docs: false },
+        checked: false,
+        applied: false,
+        isSample: true
+      },
+      {
+        id: 2,
+        title: "Irrigation & Drainage Graduate Trainee",
+        organization: "Example Engineering Authority",
+        type: "Graduate Trainee",
+        applicationMode: "Physical",
+        focus: "Irrigation & Drainage",
+        deadline: daysFromToday(6),
+        link: "",
+        notes: "Sample physical-submission advert — scanner flags keywords like 'hand deliver' or 'sealed envelope'.",
+        checklist: { cv: false, coverLetter: false, docs: false },
+        checked: false,
+        applied: false,
+        isSample: true
+      },
+      {
+        id: 3,
+        title: "WASH & GIS Field Engineering Intern",
+        organization: "Example Water Resource NGO",
+        type: "Internship",
+        applicationMode: "Email",
+        focus: "WASH / GIS",
+        deadline: daysFromToday(18),
+        link: "",
+        notes: "Sample email application listing.",
+        checklist: { cv: false, coverLetter: false, docs: false },
+        checked: true,
+        applied: false,
+        isSample: true
+      },
+      {
+        id: 4,
+        title: "Hydropower & Dam Safety Trainee",
+        organization: "Example Energy Consultancy",
+        type: "Graduate Trainee",
+        applicationMode: "Online",
+        focus: "Hydropower Engineering",
+        deadline: daysFromToday(32),
+        link: "",
+        notes: "",
+        checklist: { cv: true, coverLetter: true, docs: true },
+        checked: true,
+        applied: true,
+        isSample: true
+      }
+    ];
+
+    function normalizeMode(mode) {
+      if (mode === "Online" || mode === "Physical" || mode === "Email" || mode === "Check Advert") {
+        return mode;
+      }
+      return "Check Advert";
+    }
+
+    function normalizeItem(item) {
+      return {
+        id: typeof item.id === "number" ? item.id : Date.now() + Math.floor(Math.random() * 10000),
+        title: String(item.title || "Untitled Opportunity"),
+        organization: String(item.organization || "Unknown Organization"),
+        type: item.type === "Graduate Trainee" ? "Graduate Trainee" : "Internship",
+        applicationMode: normalizeMode(item.applicationMode),
+        focus: String(item.focus || ""),
+        deadline: /^\d{4}-\d{2}-\d{2}$/.test(String(item.deadline || ""))
+          ? String(item.deadline)
+          : "",
+        link: String(item.link || ""),
+        notes: typeof item.notes === "string" ? item.notes : "",
+        checklist: {
+          cv: Boolean(item.checklist && item.checklist.cv),
+          coverLetter: Boolean(item.checklist && item.checklist.coverLetter),
+          docs: Boolean(item.checklist && item.checklist.docs)
+        },
+        checked: Boolean(item.checked),
+        applied: Boolean(item.applied),
+        isSample: Boolean(item.isSample)
+      };
+    }
+
+    function loadOpportunities() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed.map(normalizeItem);
+        }
+      } catch (err) {
+        // Ignore storage errors inside restricted previews
+      }
+      return defaultSamples.map(item => normalizeItem({ ...item, checklist: { ...item.checklist } }));
+    }
+
+    function saveOpportunities() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(opportunities));
+      } catch (err) {
+        // Ignore storage errors inside restricted previews
+      }
+    }
+
+    let opportunities = loadOpportunities();
+    let activeFilter = "all";
+    let searchQuery = "";
+    let editingId = null;
+    let toastTimer = null;
+
+    // Merge fresh adverts from scanner.py while preserving checked/applied status
+    function mergeFeedItems(feedItems) {
+      const byLink = new Map();
+      const keptLocal = [];
+
+      opportunities.forEach(item => {
+        if (item.link) {
+          byLink.set(item.link, item);
+        } else if (!item.isSample) {
+          keptLocal.push(item);
+        }
+      });
+
+      let added = 0;
+      const mergedFeed = feedItems.map(raw => {
+        const incoming = normalizeItem({ ...raw, isSample: false });
+        if (incoming.link && byLink.has(incoming.link)) {
+          const prev = byLink.get(incoming.link);
+          return {
+            ...incoming,
+            checked: prev.checked,
+            applied: prev.applied,
+            checklist: prev.checklist || emptyChecklist(),
+            notes: prev.notes || incoming.notes
+          };
+        }
+        added += 1;
+        return incoming;
+      });
+
+      // Keep any user-added items with links not in the feed
+      const feedLinks = new Set(mergedFeed.map(i => i.link).filter(Boolean));
+      const extraLocal = opportunities.filter(i => !i.isSample && (!i.link || !feedLinks.has(i.link)));
+
+      opportunities = [...mergedFeed, ...extraLocal];
+      saveOpportunities();
+      return added;
+    }
+
+    async function loadScannerFeed(showFeedback) {
+      const statusEl = document.getElementById("feedStatus");
+      try {
+        const resp = await fetch("./adverts.json", { cache: "no-store" });
+        if (!resp.ok) throw new Error("Feed not found");
+        const data = await resp.json();
+        if (!Array.isArray(data)) throw new Error("Invalid feed");
+        const added = mergeFeedItems(data);
+        statusEl.textContent = `Connected (${data.length} scanned adverts loaded)`;
+        renderApp();
+        if (showFeedback) {
+          showToast(added > 0 ? `Loaded ${added} new adverts from Google scan!` : "Feed is already up to date.");
+        }
+      } catch (err) {
+        statusEl.textContent = "Preview / local mode (upload adverts.json or host on GitHub Pages for auto-sync)";
+        if (showFeedback) {
+          showToast("No adverts.json found here yet — import one or deploy on GitHub Pages.");
+        }
+      }
+    }
+
+    // ---------------------------------------------------------
+    // PART 2: HELPERS — Dates, safety, toast, .ics & JSON backup
+    // ---------------------------------------------------------
+    function getDaysLeft(dateString) {
+      if (!dateString) return null;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const [year, month, day] = dateString.split("-").map(Number);
+      const deadline = new Date(year, month - 1, day);
+      return Math.round((deadline - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function formatDate(dateString) {
+      if (!dateString) return "Check advert link";
+      const [year, month, day] = dateString.split("-").map(Number);
+      const dateObj = new Date(year, month - 1, day);
+      return dateObj.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      });
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2800);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function safeUrl(raw) {
+      if (!raw) return "";
+      try {
+        const u = new URL(raw);
+        return u.protocol === "https:" || u.protocol === "http:" ? u.href : "";
+      } catch (err) {
+        return "";
+      }
+    }
+
+    function escapeIcsText(value) {
+      return String(value || "")
+        .replace(/\\/g, "\\\\")
+        .replace(/\n/g, "\\n")
+        .replace(/,/g, "\\,")
+        .replace(/;/g, "\\;");
+    }
+
+    function downloadCalendarReminder(item) {
+      if (!item.deadline) {
+        showToast("Add a deadline date via Edit first to create a reminder.");
+        return;
+      }
+      const cleanDate = item.deadline.replace(/-/g, "");
+      const [year, month, day] = item.deadline.split("-").map(Number);
+      const nextDay = new Date(year, month - 1, day + 1);
+      const endStr =
+        String(nextDay.getFullYear()) +
+        String(nextDay.getMonth() + 1).padStart(2, "0") +
+        String(nextDay.getDate()).padStart(2, "0");
+
+      const nowStamp = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+      const summary = `Deadline: ${item.title} (${item.organization})`;
+      const descriptionLines = [
+        `Type: ${item.type}`,
+        `Method: ${item.applicationMode}`,
+        item.focus ? `Focus Area: ${item.focus}` : "",
+        item.notes ? `Notes: ${item.notes}` : "",
+        item.link ? `Apply here: ${item.link}` : ""
+      ].filter(Boolean).join("\n");
+
+      const icsLines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//OpportunityScanner//WaterResourcesEng//EN",
+        "BEGIN:VEVENT",
+        `UID:${item.id}@opportunity-scanner`,
+        `DTSTAMP:${nowStamp}`,
+        `DTSTART;VALUE=DATE:${cleanDate}`,
+        `DTEND;VALUE=DATE:${endStr}`,
+        `SUMMARY:${escapeIcsText(summary)}`,
+        `DESCRIPTION:${escapeIcsText(descriptionLines)}`,
+        "BEGIN:VALARM",
+        "ACTION:DISPLAY",
+        "DESCRIPTION:Application deadline in 3 days",
+        "TRIGGER:-P3D",
+        "END:VALARM",
+        "BEGIN:VALARM",
+        "ACTION:DISPLAY",
+        "DESCRIPTION:Application deadline tomorrow!",
+        "TRIGGER:-P1D",
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+
+      const blob = new Blob([icsLines], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const linkEl = document.createElement("a");
+      const safeName = item.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      linkEl.href = url;
+      linkEl.download = `${safeName || "deadline"}-reminder.ics`;
+      document.body.appendChild(linkEl);
+      linkEl.click();
+      document.body.removeChild(linkEl);
+      URL.revokeObjectURL(url);
+
+      showToast("Calendar reminder (.ics) downloaded!");
+    }
+
+    function exportBackupJson() {
+      const todayStamp = new Date().toISOString().split("T")[0];
+      const payload = JSON.stringify(opportunities, null, 2);
+      const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const linkEl = document.createElement("a");
+      linkEl.href = url;
+      linkEl.download = `adverts-backup-${todayStamp}.json`;
+      document.body.appendChild(linkEl);
+      linkEl.click();
+      document.body.removeChild(linkEl);
+      URL.revokeObjectURL(url);
+      showToast(`Backup exported (${opportunities.length} adverts)!`);
+    }
+
+    function modeBadgeHtml(mode) {
+      if (mode === "Online") return `<span class="badge badge-online">Online</span>`;
+      if (mode === "Physical") return `<span class="badge badge-physical">Physical Drop</span>`;
+      if (mode === "Email") return `<span class="badge badge-email">Email</span>`;
+      return `<span class="badge badge-sample">Check Advert</span>`;
+    }
+
+    // ---------------------------------------------------------
+    // PART 3: RENDER — Update the screen whenever data changes
+    // ---------------------------------------------------------
+    function renderApp() {
+      const total = opportunities.length;
+      const uncheckedCount = opportunities.filter(item => !item.checked).length;
+      const closingSoonItems = opportunities.filter(item => {
+        const left = getDaysLeft(item.deadline);
+        return left !== null && left >= 0 && left <= 7 && !item.applied;
+      });
+      const appliedCount = opportunities.filter(item => item.applied).length;
+
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statUnchecked").textContent = uncheckedCount;
+      document.getElementById("statClosingSoon").textContent = closingSoonItems.length;
+      document.getElementById("statApplied").textContent = appliedCount;
+
+      const banner = document.getElementById("reminderBanner");
+      if (closingSoonItems.length > 0) {
+        banner.className = "reminder-banner";
+        const label = closingSoonItems.length === 1 ? "advert closes" : "adverts close";
+        banner.textContent =
+          `⏰ Reminder: ${closingSoonItems.length} unapplied ${label} within 7 days. Check the highlighted cards below.`;
+      } else {
+        banner.className = "reminder-banner all-clear";
+        banner.textContent = "✅ All caught up — no unapplied deadlines within the next 7 days.";
+      }
+
+      const query = searchQuery.trim().toLowerCase();
+
+      const filtered = opportunities
+        .filter(item => {
+          const daysLeft = getDaysLeft(item.deadline);
+          if (activeFilter === "unchecked" && item.checked) return false;
+          if (activeFilter === "Internship" && item.type !== "Internship") return false;
+          if (activeFilter === "Graduate Trainee" && item.type !== "Graduate Trainee") return false;
+          if (activeFilter === "physical" && item.applicationMode !== "Physical") return false;
+          if (activeFilter === "closing" && !(daysLeft !== null && daysLeft >= 0 && daysLeft <= 7 && !item.applied)) return false;
+          if (activeFilter === "unapplied" && item.applied) return false;
+
+          if (query) {
+            const haystack = `${item.title} ${item.organization} ${item.focus || ""} ${item.notes || ""} ${item.type} ${item.applicationMode}`.toLowerCase();
+            return haystack.includes(query);
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          const da = getDaysLeft(a.deadline);
+          const db = getDaysLeft(b.deadline);
+          const va = da === null ? 9999 : da < 0 ? 10000 + Math.abs(da) : da;
+          const vb = db === null ? 9999 : db < 0 ? 10000 + Math.abs(db) : db;
+          return va - vb;
+        });
+
+      const listEl = document.getElementById("opportunityList");
+      listEl.innerHTML = "";
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">No adverts match your current search or filter.</div>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const daysLeft = getDaysLeft(item.deadline);
+        const isUrgent = daysLeft !== null && daysLeft >= 0 && daysLeft <= 7 && !item.applied;
+
+        let countdownText = "";
+        let countdownClass = "badge badge-countdown";
+        if (daysLeft === null) {
+          countdownText = "Check Validity";
+          countdownClass += " unknown";
+        } else if (daysLeft < 0) {
+          countdownText = "Expired";
+          countdownClass += " closed";
+        } else if (daysLeft === 0) {
+          countdownText = "Closes today!";
+          countdownClass += " soon";
+        } else if (daysLeft === 1) {
+          countdownText = "1 day left";
+          countdownClass += " soon";
+        } else if (daysLeft <= 7) {
+          countdownText = `${daysLeft} days left`;
+          countdownClass += " soon";
+        } else {
+          countdownText = `Valid • ${daysLeft}d left`;
+        }
+
+        const focusText = item.focus ? ` • ${escapeHtml(item.focus)}` : "";
+        const sampleBadge = item.isSample ? `<span class="badge badge-sample">Sample</span>` : "";
+        const notesHtml = item.notes
+          ? `<div class="card-notes">${escapeHtml(item.notes)}</div>`
+          : "";
+        const cleanLink = safeUrl(item.link);
+        const linkHtml = cleanLink
+          ? `<a class="advert-link" href="${escapeHtml(cleanLink)}" data-open-id="${item.id}" target="_blank" rel="noopener noreferrer">Open Advert ↗</a>`
+          : "";
+
+        const cl = item.checklist || emptyChecklist();
+        const doneCount = [cl.cv, cl.coverLetter, cl.docs].filter(Boolean).length;
+
+        const card = document.createElement("article");
+        card.className = `${isUrgent ? "card urgent" : "card"}${item.checked ? " checked-card" : ""}`;
+        card.innerHTML = `
+          <div class="card-top">
+            <div>
+              <div class="card-title">${escapeHtml(item.title)}</div>
+              <div class="card-org">${escapeHtml(item.organization)}${focusText}</div>
+            </div>
+            <div class="badges">
+              <span class="badge badge-type">${escapeHtml(item.type)}</span>
+              ${modeBadgeHtml(item.applicationMode)}
+              ${sampleBadge}
+              <span class="${countdownClass}">${countdownText}</span>
+            </div>
+          </div>
+          ${notesHtml}
+          <div class="checklist-row" aria-label="Application checklist">
+            <label class="check-label ${cl.cv ? "done" : ""}">
+              <input type="checkbox" data-check="cv" data-id="${item.id}" ${cl.cv ? "checked" : ""} />
+              CV ready
+            </label>
+            <label class="check-label ${cl.coverLetter ? "done" : ""}">
+              <input type="checkbox" data-check="coverLetter" data-id="${item.id}" ${cl.coverLetter ? "checked" : ""} />
+              Cover letter
+            </label>
+            <label class="check-label ${cl.docs ? "done" : ""}">
+              <input type="checkbox" data-check="docs" data-id="${item.id}" ${cl.docs ? "checked" : ""} />
+              Transcript / docs
+            </label>
+            <span class="check-progress">${doneCount}/3 ready</span>
+          </div>
+          <div class="card-meta">
+            <span>Deadline: <strong>${formatDate(item.deadline)}</strong></span>
+            <div class="card-actions">
+              ${linkHtml}
+              <button type="button" class="checked-btn ${item.checked ? "is-checked" : ""}" data-id="${item.id}">
+                ${item.checked ? "✓ Checked" : "Mark Checked"}
+              </button>
+              <button type="button" class="remind-btn" data-id="${item.id}">Remind (.ics)</button>
+              <button type="button" class="edit-btn" data-id="${item.id}">Edit</button>
+              <button type="button" class="status-btn ${item.applied ? "applied" : ""}" data-id="${item.id}">
+                ${item.applied ? "✓ Applied" : "Mark Applied"}
+              </button>
+              <button type="button" class="delete-btn" data-id="${item.id}" aria-label="Remove advert">Remove</button>
+            </div>
+          </div>
+        `;
+
+        listEl.appendChild(card);
+      });
+
+      // Automatically mark an advert as Checked when user opens its link
+      document.querySelectorAll(".advert-link").forEach(link => {
+        link.addEventListener("click", () => {
+          const id = Number(link.getAttribute("data-open-id"));
+          const target = opportunities.find(item => item.id === id);
+          if (target && !target.checked) {
+            target.checked = true;
+            saveOpportunities();
+            setTimeout(renderApp, 150);
+          }
+        });
+      });
+
+      document.querySelectorAll('input[type="checkbox"][data-check]').forEach(box => {
+        box.addEventListener("change", () => {
+          const id = Number(box.getAttribute("data-id"));
+          const key = box.getAttribute("data-check");
+          const target = opportunities.find(item => item.id === id);
+          if (target) {
+            if (!target.checklist) target.checklist = emptyChecklist();
+            target.checklist[key] = box.checked;
+            saveOpportunities();
+            renderApp();
+          }
+        });
+      });
+
+      document.querySelectorAll(".checked-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-id"));
+          const target = opportunities.find(item => item.id === id);
+          if (target) {
+            target.checked = !target.checked;
+            saveOpportunities();
+            renderApp();
+          }
+        });
+      });
+
+      document.querySelectorAll(".remind-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-id"));
+          const target = opportunities.find(item => item.id === id);
+          if (target) downloadCalendarReminder(target);
+        });
+      });
+
+      document.querySelectorAll(".edit-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-id"));
+          const target = opportunities.find(item => item.id === id);
+          if (target) openEditForm(target);
+        });
+      });
+
+      document.querySelectorAll(".status-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-id"));
+          const target = opportunities.find(item => item.id === id);
+          if (target) {
+            target.applied = !target.applied;
+            if (target.applied) target.checked = true;
+            saveOpportunities();
+            renderApp();
+          }
+        });
+      });
+
+      document.querySelectorAll(".delete-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-id"));
+          opportunities = opportunities.filter(item => item.id !== id);
+          if (editingId === id) closeAndResetForm();
+          saveOpportunities();
+          renderApp();
+          showToast("Advert removed");
+        });
+      });
+    }
+
+    // ---------------------------------------------------------
+    // PART 4: EVENTS — Form, search, filters, feed & backup
+    // ---------------------------------------------------------
+    const toggleFormBtn = document.getElementById("toggleFormBtn");
+    const cancelFormBtn = document.getElementById("cancelFormBtn");
+    const addForm = document.getElementById("addForm");
+    const formHeading = document.getElementById("formHeading");
+    const submitFormBtn = document.getElementById("submitFormBtn");
+    const searchInput = document.getElementById("searchInput");
+    const exportBtn = document.getElementById("exportBtn");
+    const importBtn = document.getElementById("importBtn");
+    const importFileInput = document.getElementById("importFileInput");
+    const refreshFeedBtn = document.getElementById("refreshFeedBtn");
+
+    function setFormOpen(isOpen) {
+      addForm.classList.toggle("hidden", !isOpen);
+      toggleFormBtn.textContent = isOpen ? "Close Form" : "+ New Opportunity";
+      if (isOpen) {
+        document.getElementById("inputTitle").focus();
+      }
+    }
+
+    function closeAndResetForm() {
+      editingId = null;
+      addForm.reset();
+      formHeading.textContent = "Add or Edit an Advert";
+      submitFormBtn.textContent = "Save Advert";
+      setFormOpen(false);
+    }
+
+    function openEditForm(item) {
+      editingId = item.id;
+      formHeading.textContent = "Edit Advert";
+      submitFormBtn.textContent = "Save Changes";
+      document.getElementById("inputTitle").value = item.title;
+      document.getElementById("inputOrg").value = item.organization;
+      document.getElementById("inputType").value = item.type;
+      document.getElementById("inputMode").value = normalizeMode(item.applicationMode);
+      document.getElementById("inputFocus").value = item.focus || "";
+      document.getElementById("inputDeadline").value = item.deadline || "";
+      document.getElementById("inputLink").value = item.link || "";
+      document.getElementById("inputNotes").value = item.notes || "";
+      setFormOpen(true);
+      document.querySelector(".add-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    toggleFormBtn.addEventListener("click", () => {
+      if (addForm.classList.contains("hidden")) {
+        editingId = null;
+        formHeading.textContent = "Add or Edit an Advert";
+        submitFormBtn.textContent = "Save Advert";
+        setFormOpen(true);
+      } else {
+        closeAndResetForm();
+      }
+    });
+
+    cancelFormBtn.addEventListener("click", closeAndResetForm);
+
+    addForm.addEventListener("submit", event => {
+      event.preventDefault();
+
+      const title = document.getElementById("inputTitle").value.trim();
+      const organization = document.getElementById("inputOrg").value.trim();
+      const type = document.getElementById("inputType").value;
+      const applicationMode = document.getElementById("inputMode").value;
+      const focus = document.getElementById("inputFocus").value.trim();
+      const deadline = document.getElementById("inputDeadline").value;
+      const link = document.getElementById("inputLink").value.trim();
+      const notes = document.getElementById("inputNotes").value.trim();
+
+      if (!title || !organization) {
+        showToast("Please fill in title and organization.");
+        return;
+      }
+
+      if (editingId !== null) {
+        const target = opportunities.find(item => item.id === editingId);
+        if (target) {
+          target.title = title;
+          target.organization = organization;
+          target.type = type;
+          target.applicationMode = applicationMode;
+          target.focus = focus;
+          target.deadline = deadline;
+          target.link = link;
+          target.notes = notes;
+          target.isSample = false;
+        }
+        saveOpportunities();
+        closeAndResetForm();
+        renderApp();
+        showToast("Changes saved!");
+      } else {
+        opportunities.push({
+          id: Date.now(),
+          title,
+          organization,
+          type,
+          applicationMode,
+          focus,
+          deadline,
+          link,
+          notes,
+          checklist: emptyChecklist(),
+          checked: false,
+          applied: false,
+          isSample: false
+        });
+        saveOpportunities();
+        closeAndResetForm();
+        renderApp();
+        showToast("Saved! Your advert was added.");
+      }
+    });
+
+    searchInput.addEventListener("input", event => {
+      searchQuery = event.target.value;
+      renderApp();
+    });
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.getAttribute("data-filter");
+        renderApp();
+      });
+    });
+
+    refreshFeedBtn.addEventListener("click", () => loadScannerFeed(true));
+    exportBtn.addEventListener("click", exportBackupJson);
+
+    importBtn.addEventListener("click", () => {
+      importFileInput.value = "";
+      importFileInput.click();
+    });
+
+    importFileInput.addEventListener("change", event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          if (!Array.isArray(parsed)) {
+            showToast("That file doesn't look like a valid adverts.json file.");
+            return;
+          }
+          const added = mergeFeedItems(parsed);
+          renderApp();
+          showToast(`Imported ${parsed.length} adverts (${added} new)!`);
+        } catch (err) {
+          showToast("Could not read that JSON file. Please pick a valid backup.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Initial render, then check for hosted adverts.json from scanner.py
+    renderApp();
+    loadScannerFeed(false);
+  </script>
+</body>
+</html>
