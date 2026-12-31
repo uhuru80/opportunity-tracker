@@ -479,6 +479,12 @@
       color: var(--warn-text);
     }
 
+
+    .badge-source {
+      background: #f0f4ff;
+      color: #1d4ed8;
+    }
+
     .badge-sample {
       background: #f2f4f7;
       color: #475467;
@@ -1105,6 +1111,7 @@
           <label for="authPassword">Password</label>
           <input id="authPassword" type="password" placeholder="At least 6 characters" minlength="6" required />
         </div>
+        <button id="forgotPasswordBtn" type="button" style="background:none;border:none;color:var(--primary);font-size:12.5px;font-weight:600;cursor:pointer;text-align:right;padding:0;">Forgot password?</button>
         <button id="authSubmitBtn" class="btn-primary" type="submit">Sign In</button>
       </form>
 
@@ -1235,6 +1242,7 @@
         id: typeof item.id === "number" ? item.id : Date.now() + Math.floor(Math.random() * 10000),
         title: String(item.title || "Untitled Opportunity"),
         organization: String(item.organization || "Unknown Organization"),
+        source: String(item.source || ""),
         type: item.type === "Graduate Trainee" ? "Graduate Trainee" : "Internship",
         applicationMode: normalizeMode(item.applicationMode),
         focus: String(item.focus || ""),
@@ -1571,6 +1579,7 @@
         }
 
         const focusText = item.focus ? ` • ${escapeHtml(item.focus)}` : "";
+        const sourceBadge = item.source ? `<span class="badge badge-source">${escapeHtml(item.source)}</span>` : "";
         const sampleBadge = item.isSample ? `<span class="badge badge-sample">Sample</span>` : "";
         const notesHtml = item.notes
           ? `<div class="card-notes">${escapeHtml(item.notes)}</div>`
@@ -1594,6 +1603,7 @@
             <div class="badges">
               <span class="badge badge-type">${escapeHtml(item.type)}</span>
               ${modeBadgeHtml(item.applicationMode)}
+              ${sourceBadge}
               ${sampleBadge}
               <span class="${countdownClass}">${countdownText}</span>
             </div>
@@ -1886,6 +1896,7 @@
       }
     };
     window.__showToast = showToast;
+    window.__reloadFeedAfterLogin = () => loadScannerFeed(false);
 
     renderApp();
     loadScannerFeed(false);
@@ -1903,13 +1914,12 @@
   <script type="module">
     // STEP 4 OF FIREBASE_SETUP.md: Paste your real firebaseConfig values below!
     const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyDYAVkhwQGdiyJLCGxlV_0VLAzEJq0Sdxc",
-  authDomain: "opptracker-c612f.firebaseapp.com",
-  projectId: "opptracker-c612f",
-  storageBucket: "opptracker-c612f.firebasestorage.app",
-  messagingSenderId: "729486384107",
-  appId: "1:729486384107:web:34b1e66c1c810f3406d7ae",
-  measurementId: "G-L3S5KKLGP8"
+      apiKey: "PASTE_YOUR_API_KEY_HERE",
+      authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
+      projectId: "PASTE_YOUR_PROJECT_ID",
+      storageBucket: "PASTE_YOUR_PROJECT.appspot.com",
+      messagingSenderId: "PASTE_YOUR_SENDER_ID",
+      appId: "PASTE_YOUR_APP_ID"
     };
 
     const isConfigured =
@@ -1924,6 +1934,7 @@
     const tabSignUp = document.getElementById("tabSignUp");
     const authForm = document.getElementById("authForm");
     const authSubmitBtn = document.getElementById("authSubmitBtn");
+    const forgotPasswordBtn = document.getElementById("forgotPasswordBtn");
     const googleSignInBtn = document.getElementById("googleSignInBtn");
     const authError = document.getElementById("authError");
     const authSetupNote = document.getElementById("authSetupNote");
@@ -2127,6 +2138,9 @@
       googleSignInBtn.addEventListener("click", () => {
         setAuthError("Paste your Firebase config in index.html first (see FIREBASE_SETUP.md).");
       });
+      forgotPasswordBtn.addEventListener("click", () => {
+        setAuthError("Paste your Firebase config in index.html first (see FIREBASE_SETUP.md).");
+      });
     } else {
       try {
         const [{ initializeApp }, authMod, dbMod] = await Promise.all([
@@ -2200,6 +2214,7 @@
 
               if (snap.exists() && Array.isArray(snap.data().opportunities)) {
                 window.__setOpportunitiesFromCloud(snap.data().opportunities);
+                await window.__reloadFeedAfterLogin();
                 setSyncState("Cloud Synced", "synced");
               } else {
                 const current = window.__getOpportunities();
@@ -2248,6 +2263,22 @@
             window.__showToast("Signed in with Google!");
           } catch (err) {
             setAuthError(err.message || "Google sign-in failed. Make sure your domain is authorized in Firebase.");
+          }
+        });
+
+        
+        forgotPasswordBtn.addEventListener("click", async () => {
+          setAuthError("");
+          const email = document.getElementById("authEmail").value.trim();
+          if (!email) {
+            setAuthError("Enter your email address above first, then tap Forgot password?");
+            return;
+          }
+          try {
+            await authMod.sendPasswordResetEmail(auth, email);
+            window.__showToast("Password reset link sent to your email!");
+          } catch (err) {
+            setAuthError(err.message || "Could not send reset email. Check the address.");
           }
         });
 
