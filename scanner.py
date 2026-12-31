@@ -25,10 +25,12 @@ OUTPUT_FILE = Path("adverts.json")
 # Tailored Google queries (kept to 4 so daily runs stay within SerpApi's free tier:
 # ~4 queries x 30 days = 120 searches/month < 250 free limit)
 SEARCH_QUERIES = [
-    '"Water Resources Engineering" OR "hydrology" internship Uganda 2027',
-    '"graduate trainee" water engineering Uganda 2026 OR 2027',
-    'WASH OR irrigation engineering internship Uganda apply',
-    'site:nwsc.co.ug OR site:mwe.go.ug internship OR "graduate trainee"',
+    '"Water Resources Engineering" OR "hydrology" OR "hydropower" internship Uganda 2027',
+    '"graduate trainee" ("water" OR "civil" OR "environmental") engineering Uganda 2026 OR 2027',
+    'site:linkedin.com/jobs ("water engineering" OR "hydrology" OR "WASH" OR "irrigation") Uganda',
+    'site:linkedin.com/jobs ("internship" OR "graduate trainee") engineering Uganda',
+    '("WASH" OR "irrigation" OR "drainage" OR "GIS") engineering internship Uganda apply',
+    'site:nwsc.co.ug OR site:mwe.go.ug OR site:unra.go.ug OR site:era.or.ug internship OR "graduate trainee"',
 ]
 
 PHYSICAL_KEYWORDS = [
