@@ -1,4 +1,4 @@
-const CACHE_NAME = "opp-tracker-v2";
+const CACHE_NAME = "opp-tracker-v3";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -27,8 +27,13 @@ self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
 
-  // Always try the network first for adverts.json so daily scans stay fresh
-  if (req.url.includes("adverts.json")) {
+  // Network-first for HTML pages and adverts.json so updates always show fresh
+  const isHtmlOrFeed =
+    req.mode === "navigate" ||
+    req.url.includes("index.html") ||
+    req.url.includes("adverts.json");
+
+  if (isHtmlOrFeed) {
     event.respondWith(
       fetch(req)
         .then(resp => {
@@ -41,8 +46,9 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // Cache-first fallback for app shell & icons
+  // Cache-first for icons and manifest (fast loading)
   event.respondWith(
     caches.match(req).then(cached => cached || fetch(req))
   );
 });
+
