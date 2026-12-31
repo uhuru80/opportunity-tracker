@@ -1,17 +1,19 @@
 """
-scanner.py — Automated Google Search Scanner for Water Resources Engineering
+scanner.py — Smart Google Search Scanner for Water Resources Engineering
 Internships & Graduate Trainee Adverts (Uganda)
 
-Note on Google Search API:
-Google's older Custom Search JSON API is closed to new customers and shuts down
-on January 1, 2027. This script uses SerpApi's Google Search endpoint instead,
-which returns real Google results as JSON (free tier: 250 searches/month, no card).
+Upgrades in this version:
+- Includes LinkedIn + key Ugandan water/engineering portals (6 queries/day)
+- Filters out non-advert junk pages
+- Auto-removes expired adverts older than 14 days
+- Tags each advert with a clean source label (LinkedIn, NWSC, MWE, UNRA, ERA, etc.)
+- Saves newly found adverts in latest_scan_summary.json for optional email alerts
 """
 
 import json
 import os
 import re
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
@@ -21,9 +23,9 @@ from bs4 import BeautifulSoup
 
 SERPAPI_KEY = os.environ.get("SERPAPI_KEY", "").strip()
 OUTPUT_FILE = Path("adverts.json")
+SUMMARY_FILE = Path("latest_scan_summary.json")
+KEEP_EXPIRED_DAYS = 14
 
-# Tailored Google queries (kept to 4 so daily runs stay within SerpApi's free tier:
-# ~4 queries x 30 days = 120 searches/month < 250 free limit)
 SEARCH_QUERIES = [
     '"Water Resources Engineering" OR "hydrology" OR "hydropower" internship Uganda 2027',
     '"graduate trainee" ("water" OR "civil" OR "environmental") engineering Uganda 2026 OR 2027',
@@ -33,46 +35,31 @@ SEARCH_QUERIES = [
     'site:nwsc.co.ug OR site:mwe.go.ug OR site:unra.go.ug OR site:era.or.ug internship OR "graduate trainee"',
 ]
 
+ADVERT_CLUES = [
+    "intern", "internship", "trainee", "graduate", "vacancy", "vacancies",
+    "job", "jobs", "career", "careers", "apply", "application", "deadline",
+    "closing date", "fellowship", "placement", "attachment", "opportunity",
+]
+
 PHYSICAL_KEYWORDS = [
-    "hand deliver",
-    "deliver physically",
-    "physical submission",
-    "hard copy",
-    "hardcopy",
-    "drop off",
-    "p.o. box",
-    "sealed envelope",
+    "hand deliver", "deliver physically", "physical submission",
+    "hard copy", "hardcopy", "drop off", "p.o. box", "sealed envelope",
 ]
 
 EMAIL_KEYWORDS = [
-    "send your application to",
-    "email your cv",
-    "apply via email",
-    "submit via email",
+    "send your application to", "email your cv", "apply via email", "submit via email",
 ]
 
 ONLINE_KEYWORDS = [
-    "apply online",
-    "online application",
-    "application portal",
-    "submit online",
-    "google form",
-    "forms.gle",
+    "apply online", "online application", "application portal",
+    "submit online", "google form", "forms.gle", "linkedin.com/jobs",
 ]
 
 MONTH_MAP = {
-    "jan": 1, "january": 1,
-    "feb": 2, "february": 2,
-    "mar": 3, "march": 3,
-    "apr": 4, "april": 4,
-    "may": 5,
-    "jun": 6, "june": 6,
-    "jul": 7, "july": 7,
-    "aug": 8, "august": 8,
-    "sep": 9, "sept": 9, "september": 9,
-    "oct": 10, "october": 10,
-    "nov": 11, "november": 11,
-    "dec": 12, "december": 12,
+    "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3,
+    "apr": 4, "april": 4, "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7,
+    "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9,
+    "oct": 10, "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
 }
 
 
@@ -104,8 +91,11 @@ def google_search_serpapi(query: str) -> list:
 
 
 def fetch_page_text(url: str) -> str:
+    if "linkedin.com" in url.lower():
+        # LinkedIn blocks automated page scraping, so rely on Google's snippet
+        return ""
     try:
-        headers = {"User-Agent": "Mozilla/5.0 (compatible; OpportunityScanner/1.0)"}
+        headers = {"User-Agent": "Mozilla/5.0 (compatible; OpportunityScanner/2.0)"}
         resp = requests.get(url, headers=headers, timeout=10)
         if resp.status_code != 200 or "text/html" not in resp.headers.get("Content-Type", ""):
             return ""
@@ -117,7 +107,29 @@ def fetch_page_text(url: str) -> str:
         return ""
 
 
-def detect_application_mode(text: str) -> str:
+def is_likely_advert(title: str, snippet: str, url: str) -> bool:
+    combined = f"{title} {snippet} {url}".lower()
+    return any(clue in combined for clue in ADVERT_CLUES)
+
+
+def detect_source(url: str) -> str:
+    host = urlparse(url).netloc.lower().replace("www.", "")
+    if "linkedin.com" in host:
+        return "LinkedIn"
+    if "nwsc.co.ug" in host:
+        return "NWSC"
+    if "mwe.go.ug" in host:
+        return "MWE"
+    if "unra.go.ug" in host:
+        return "UNRA"
+    if "era.or.ug" in host:
+        return "ERA"
+    return host.split(".")[0].capitalize() if host else "Web"
+
+
+def detect_application_mode(text: str, url: str) -> str:
+    if "linkedin.com/jobs" in url.lower():
+        return "Online"
     low = text.lower()
     has_physical = any(k in low for k in PHYSICAL_KEYWORDS)
     has_email = any(k in low for k in EMAIL_KEYWORDS)
@@ -142,40 +154,28 @@ def detect_program_type(title: str, snippet: str) -> str:
 
 
 def extract_deadline(text: str) -> Optional[str]:
-    """Best-effort regex parser for common advert deadline formats."""
     patterns = [
-        # e.g. 2027-01-31
         r"\b(202[6-9])-(\d{2})-(\d{2})\b",
-        # e.g. 15 January 2027 or 15th Jan 2027
         r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(202[6-9])\b",
-        # e.g. January 15, 2027
         r"\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(202[6-9])\b",
     ]
-
     found_dates = []
 
     for m in re.finditer(patterns[0], text):
         try:
-            y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
-            found_dates.append(date(y, mo, d))
+            found_dates.append(date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
         except ValueError:
             pass
 
     for m in re.finditer(patterns[1], text, flags=re.IGNORECASE):
         try:
-            d = int(m.group(1))
-            mo = MONTH_MAP[m.group(2).lower()]
-            y = int(m.group(3))
-            found_dates.append(date(y, mo, d))
+            found_dates.append(date(int(m.group(3)), MONTH_MAP[m.group(2).lower()], int(m.group(1))))
         except (ValueError, KeyError):
             pass
 
     for m in re.finditer(patterns[2], text, flags=re.IGNORECASE):
         try:
-            mo = MONTH_MAP[m.group(1).lower()]
-            d = int(m.group(2))
-            y = int(m.group(3))
-            found_dates.append(date(y, mo, d))
+            found_dates.append(date(int(m.group(3)), MONTH_MAP[m.group(1).lower()], int(m.group(2))))
         except (ValueError, KeyError):
             pass
 
@@ -210,8 +210,12 @@ def main():
         )
 
     existing = load_existing()
+    today = date.today()
     today_str = datetime.utcnow().strftime("%Y-%m-%d")
-    new_count = 0
+    cutoff = today - timedelta(days=KEEP_EXPIRED_DAYS)
+
+    new_items = []
+    skipped_junk = 0
 
     for query in SEARCH_QUERIES:
         print(f"Scanning Google for: {query}")
@@ -229,18 +233,27 @@ def main():
                 continue
 
             if link in existing:
+                # Refresh source & validity label on already-saved adverts
+                existing[link]["source"] = existing[link].get("source") or detect_source(link)
+                existing[link]["validity"] = check_validity(existing[link].get("deadline") or None)
+                continue
+
+            if not is_likely_advert(title, snippet, link):
+                skipped_junk += 1
                 continue
 
             page_text = fetch_page_text(link)
             combined_text = f"{title} {snippet} {page_text}"
             deadline = extract_deadline(combined_text)
             validity = check_validity(deadline)
-            app_mode = detect_application_mode(combined_text)
+            app_mode = detect_application_mode(combined_text, link)
+            source = detect_source(link)
 
-            existing[link] = {
+            item = {
                 "id": abs(hash(link)) % (10 ** 12),
                 "title": title,
                 "organization": r.get("source") or guess_organization(link),
+                "source": source,
                 "type": detect_program_type(title, snippet),
                 "focus": "Water / Engineering",
                 "deadline": deadline or "",
@@ -254,11 +267,65 @@ def main():
                 "checklist": {"cv": False, "coverLetter": False, "docs": False},
                 "isSample": False,
             }
-            new_count += 1
+            existing[link] = item
+            new_items.append(item)
 
-    items = list(existing.values())
-    OUTPUT_FILE.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"Done! Saved {len(items)} total adverts ({new_count} new) to {OUTPUT_FILE}.")
+    # Auto-clean expired adverts older than KEEP_EXPIRED_DAYS
+    cleaned = []
+    removed_expired = 0
+    for item in existing.values():
+        d_str = item.get("deadline") or ""
+        if d_str:
+            try:
+                d = date.fromisoformat(d_str)
+                if d < cutoff:
+                    removed_expired += 1
+                    continue
+                item["validity"] = "Valid" if d >= today else "Expired"
+            except ValueError:
+                pass
+        if not item.get("source"):
+            item["source"] = detect_source(item.get("link", ""))
+        cleaned.append(item)
+
+    # Identify adverts closing in the next 3 days for email alerts
+    closing_soon = []
+    for item in cleaned:
+        d_str = item.get("deadline") or ""
+        if d_str:
+            try:
+                days_left = (date.fromisoformat(d_str) - today).days
+                if 0 <= days_left <= 3:
+                    closing_soon.append({**item, "daysLeft": days_left})
+            except ValueError:
+                pass
+
+    OUTPUT_FILE.write_text(json.dumps(cleaned, indent=2, ensure_ascii=False), encoding="utf-8")
+    SUMMARY_FILE.write_text(
+        json.dumps(
+            {
+                "date": today_str,
+                "total": len(cleaned),
+                "newCount": len(new_items),
+                "newAdverts": [
+                    {"title": i["title"], "source": i["source"], "deadline": i["deadline"], "link": i["link"]}
+                    for i in new_items
+                ],
+                "closingSoon": [
+                    {"title": i["title"], "source": i["source"], "daysLeft": i["daysLeft"], "deadline": i["deadline"], "link": i["link"]}
+                    for i in closing_soon
+                ],
+            },
+            indent=2,
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    print(
+        f"Done! Saved {len(cleaned)} adverts ({len(new_items)} new, "
+        f"{skipped_junk} skipped as non-adverts, {removed_expired} old expired removed)."
+    )
 
 
 if __name__ == "__main__":
