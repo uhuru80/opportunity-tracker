@@ -1,7 +1,88 @@
 {
-  "date": "2026-12-31",
-  "total": 60,
-  "newCount": 0,
-  "newAdverts": [],
-  "closingSoon": []
+  "date": "2027-01-01",
+  "total": 68,
+  "newCount": 12,
+  "newAdverts": [
+    {
+      "title": "Hydrology Test 1 (ENG 202) - May 2026: Flooding & ...",
+      "source": "Studocu",
+      "deadline": "",
+      "link": "https://www.studocu.com/row/document/uganda-christian-university/bachelors-of-civil-engineering/hydrology-test-1-may-2026/178791028"
+    },
+    {
+      "title": "AQUAWOOD UGANDA (@aquawooduganda) on ...",
+      "source": "X",
+      "deadline": "",
+      "link": "https://x.com/aquawooduganda/status/2117163378162491623"
+    },
+    {
+      "title": "Graduate Engineers job at Ministry of Water and Environment",
+      "source": "Greatugandajobs",
+      "deadline": "2026-09-25",
+      "link": "https://www.greatugandajobs.com/jobs/job-detail/job-graduate-engineers-job-at-ministry-of-water-and-environment-107503"
+    },
+    {
+      "title": "Internship Program Impact-Based Flood Risk Modeling ...",
+      "source": "LinkedIn",
+      "deadline": "",
+      "link": "https://ug.linkedin.com/jobs/view/internship-program-impact-based-flood-risk-modeling-and-mapping-in-the-eastern-nile-basin-at-internship-entro-4507510661"
+    },
+    {
+      "title": "Graduate Civil Engineer job at Build Base Contractors (U) Ltd",
+      "source": "Greatugandajobs",
+      "deadline": "2026-08-14",
+      "link": "https://www.greatugandajobs.com/jobs/job-detail/job-graduate-civil-engineer-job-at-build-base-contractors-u-ltd-105766"
+    },
+    {
+      "title": "📣 Job Alert! Seeking a Graduate Trainee Electrical ...",
+      "source": "Facebook",
+      "deadline": "",
+      "link": "https://www.facebook.com/BrighterMondayUG/posts/job-alert-seeking-a-graduate-trainee-electrical-engineer-gain-hands-on-experienc/1466725668823955/"
+    },
+    {
+      "title": "Uganda Baati Graduate Training Program – Civil ...",
+      "source": "Everjobs",
+      "deadline": "2026-06-25",
+      "link": "https://everjobs.ug/job/uganda-baati-graduate-training-program-civil-engineering/"
+    },
+    {
+      "title": "Graduate Engineering Trainee at A-Lite Uganda",
+      "source": "LinkedIn",
+      "deadline": "",
+      "link": "https://ug.linkedin.com/jobs/view/graduate-engineering-trainee-at-a-lite-uganda-4111005703"
+    },
+    {
+      "title": "ABB hiring Internship in Kampala, Central Region, Uganda",
+      "source": "LinkedIn",
+      "deadline": "",
+      "link": "https://ug.linkedin.com/jobs/view/internship-at-abb-4261760344"
+    },
+    {
+      "title": "Graduate Internship Program - Civil Engineering/WASH - Fuzu",
+      "source": "Fuzu",
+      "deadline": "2026-08-08",
+      "link": "https://www.fuzu.com/uganda/jobs/graduate-internship-program-civil-engineering-wash-world-vision"
+    },
+    {
+      "title": "Internship opportunities in Uganda",
+      "source": "Weisengineering",
+      "deadline": "",
+      "link": "https://weisengineering.com/internship-opportunities-in-uganda/?srsltid=AY6E9628eM-dECAfOvbgrumSW9WpUER0i0bl703EZqtQUM0zItiWwwE4"
+    },
+    {
+      "title": "National Water and Sewerage Corporation",
+      "source": "Facebook",
+      "deadline": "",
+      "link": "https://www.facebook.com/waterug/posts/are-you-a-student-did-you-apply-for-the-national-water-internship-programme-the/769857803096277/"
+    }
+  ],
+  "closingSoon": [
+    {
+      "title": "Action contre la Faim WASH Graduate Trainee - Uganda",
+      "source": "Unjobnet",
+      "daysLeft": 3,
+      "deadline": "2027-01-04",
+      "link": "https://www.unjobnet.org/jobs/detail/action-contre-la-faim-wash-graduate-trainee-90479518"
+    }
+  ]
 }
