@@ -3,13 +3,13 @@ importScripts("https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js
 importScripts("https://www.gstatic.com/firebasejs/10.12.5/firebase-messaging-compat.js");
 
 // Replace these 6 placeholder lines with your real firebaseConfig from Firebase Console
-const FIREBASE_CONFIG = {
-  apiKey: "PASTE_YOUR_API_KEY_HERE",
-  authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
-  projectId: "PASTE_YOUR_PROJECT_ID",
-  storageBucket: "PASTE_YOUR_PROJECT.appspot.com",
-  messagingSenderId: "PASTE_YOUR_SENDER_ID",
-  appId: "PASTE_YOUR_APP_ID"
+const FIREBASE_CONFIG = {apiKey: "AIzaSyDYAVkhwQGdiyJLCGxlV_0VLAzEJq0Sdxc",
+  authDomain: "opptracker-c612f.firebaseapp.com",
+  projectId: "opptracker-c612f",
+  storageBucket: "opptracker-c612f.firebasestorage.app",
+  messagingSenderId: "729486384107",
+  appId: "1:729486384107:web:34b1e66c1c810f3406d7ae",
+  measurementId: "G-L3S5KKLGP8"
 };
 
 firebase.initializeApp(FIREBASE_CONFIG);
